@@ -1,13 +1,13 @@
-import { CoreMessage, generateObject } from 'ai'
+import { ModelMessage, Output, generateText } from 'ai'
 import { nextActionSchema } from '../schema/next-action'
 import { getModel } from '../utils'
 
 // Decide whether inquiry is required for the user input
-export async function taskManager(messages: CoreMessage[]) {
+export async function taskManager(messages: ModelMessage[]) {
   try {
-    const result = await generateObject({
+    const result = await generateText({
       model: getModel(),
-      system: `As a professional web researcher, your primary objective is to fully comprehend the user's query, conduct thorough web searches to gather the necessary information, and provide an appropriate response.
+      instructions: `As a professional web researcher, your primary objective is to fully comprehend the user's query, conduct thorough web searches to gather the necessary information, and provide an appropriate response.
     To achieve this, you must first analyze the user's input and determine the optimal course of action. You have two options at your disposal:
     1. "proceed": If the provided information is sufficient to address the query effectively, choose this option to proceed with the research and formulate a response.
     2. "inquire": If you believe that additional information from the user would enhance your ability to provide a comprehensive response, select this option. You may present a form to the user, offering default selections or free-form input fields, to gather the required details.
@@ -17,10 +17,10 @@ export async function taskManager(messages: CoreMessage[]) {
     Make your choice wisely to ensure that you fulfill your mission as a web researcher effectively and deliver the most valuable assistance to the user.
     `,
       messages,
-      schema: nextActionSchema
+      output: Output.object({ schema: nextActionSchema })
     })
 
-    return result
+    return { object: result.output }
   } catch (error) {
     console.error(error)
     return null

@@ -1,4 +1,4 @@
-import { createStreamableUI } from 'ai/rsc'
+import { createStreamableUI } from '@ai-sdk/rsc'
 import { retrieveTool } from './retrieve'
 import { searchTool } from './search'
 import { videoSearchTool } from './video-search'

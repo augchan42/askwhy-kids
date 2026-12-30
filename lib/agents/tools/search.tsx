@@ -1,5 +1,5 @@
 import { tool } from 'ai'
-import { createStreamableValue } from 'ai/rsc'
+import { createStreamableValue } from '@ai-sdk/rsc'
 import Exa from 'exa-js'
 import { searchSchema } from '@/lib/schema/search'
 import { SearchSection } from '@/components/search-section'
@@ -10,7 +10,7 @@ import { SearchResultImage, SearchResults } from '@/lib/types'
 export const searchTool = ({ uiStream, fullResponse }: ToolProps) =>
   tool({
     description: 'Search the web for information',
-    parameters: searchSchema,
+    inputSchema: searchSchema,
     execute: async ({
       query,
       max_results,

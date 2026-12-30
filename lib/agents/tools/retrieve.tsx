@@ -8,7 +8,7 @@ import RetrieveSection from '@/components/retrieve-section'
 export const retrieveTool = ({ uiStream, fullResponse }: ToolProps) =>
   tool({
     description: 'Retrieve content from the web',
-    parameters: retrieveSchema,
+    inputSchema: retrieveSchema,
     execute: async ({ url }) => {
       let hasError = false
       // Append the search section

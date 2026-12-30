@@ -1,20 +1,20 @@
 import { Copilot } from '@/components/copilot'
-import { createStreamableUI, createStreamableValue } from 'ai/rsc'
-import { CoreMessage, streamObject } from 'ai'
+import { createStreamableUI, createStreamableValue } from '@ai-sdk/rsc'
+import { ModelMessage, Output, streamText } from 'ai'
 import { PartialInquiry, inquirySchema } from '@/lib/schema/inquiry'
 import { getModel } from '../utils'
 
 export async function inquire(
   uiStream: ReturnType<typeof createStreamableUI>,
-  messages: CoreMessage[]
+  messages: ModelMessage[]
 ) {
   const objectStream = createStreamableValue<PartialInquiry>()
   uiStream.update(<Copilot inquiry={objectStream.value} />)
 
   let finalInquiry: PartialInquiry = {}
-  await streamObject({
+  const result = streamText({
     model: getModel(),
-    system: `As a professional web researcher, your role is to deepen your understanding of the user's input by conducting further inquiries when necessary.
+    instructions: `As a professional web researcher, your role is to deepen your understanding of the user's input by conducting further inquiries when necessary.
     After receiving an initial response from the user, carefully assess whether additional questions are absolutely essential to provide a comprehensive and accurate answer. Only proceed with further inquiries if the available information is insufficient or ambiguous.
 
     When crafting your inquiry, structure it as follows:
@@ -52,19 +52,21 @@ export async function inquire(
     Please match the language of the response (question, labels, inputLabel, and inputPlaceholder) to the user's language, but keep the "value" field in English.
     `,
     messages,
-    schema: inquirySchema
+    output: Output.object({ schema: inquirySchema }),
+    // OpenAI's strict mode rejects schemas with optional fields
+    providerOptions: { openai: { strictJsonSchema: false } }
   })
-    .then(async result => {
-      for await (const obj of result.partialObjectStream) {
-        if (obj) {
-          objectStream.update(obj)
-          finalInquiry = obj
-        }
+
+  try {
+    for await (const obj of result.partialOutputStream) {
+      if (obj) {
+        objectStream.update(obj)
+        finalInquiry = obj
       }
-    })
-    .finally(() => {
-      objectStream.done()
-    })
+    }
+  } finally {
+    objectStream.done()
+  }
 
   return finalInquiry
 }

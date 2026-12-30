@@ -12,7 +12,7 @@ import {
   useActions,
   useStreamableValue,
   useUIState
-} from 'ai/rsc'
+} from '@ai-sdk/rsc'
 import type { AI } from '@/app/actions'
 import { useAppState } from '@/lib/utils/app-state'
 

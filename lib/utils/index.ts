@@ -1,17 +1,17 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { createOllama } from 'ollama-ai-provider'
+import { createOllama } from 'ai-sdk-ollama'
 import { createOpenAI } from '@ai-sdk/openai'
 import { google } from '@ai-sdk/google'
 import { anthropic } from '@ai-sdk/anthropic'
-import { CoreMessage } from 'ai'
+import { LanguageModel, ModelMessage } from 'ai'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function getModel(useSubModel = false) {
-  const ollamaBaseUrl = process.env.OLLAMA_BASE_URL + '/api'
+export function getModel(useSubModel = false): LanguageModel {
+  const ollamaBaseUrl = process.env.OLLAMA_BASE_URL
   const ollamaModel = process.env.OLLAMA_MODEL
   const ollamaSubModel = process.env.OLLAMA_SUB_MODEL
   const openaiApiBase = process.env.OPENAI_API_BASE
@@ -42,12 +42,11 @@ export function getModel(useSubModel = false) {
   }
 
   if (googleApiKey) {
-    return google('models/gemini-1.5-pro-latest')
+    return google('gemini-1.5-pro-latest')
   }
 
   if (anthropicApiKey) {
-    // return anthropic('claude-3-5-sonnet-20240620')
-    return anthropic('claude-3-haiku-20240307')
+    return anthropic('claude-haiku-5-5')
   }
 
   // Fallback to OpenAI instead
@@ -64,12 +63,12 @@ export function getModel(useSubModel = false) {
 /**
  * Takes an array of AIMessage and modifies each message where the role is 'tool'.
  * Changes the role to 'assistant' and converts the content to a JSON string.
- * Returns the modified messages as an array of CoreMessage.
+ * Returns the modified messages as an array of ModelMessage.
  *
  * @param aiMessages - Array of AIMessage
  * @returns modifiedMessages - Array of modified messages
  */
-export function transformToolMessages(messages: CoreMessage[]): CoreMessage[] {
+export function transformToolMessages(messages: ModelMessage[]): ModelMessage[] {
   return messages.map(message =>
     message.role === 'tool'
       ? {
@@ -79,7 +78,7 @@ export function transformToolMessages(messages: CoreMessage[]): CoreMessage[] {
         type: 'tool'
       }
       : message
-  ) as CoreMessage[]
+  ) as ModelMessage[]
 }
 
 /**

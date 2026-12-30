@@ -1,6 +1,6 @@
 'use client'
 
-import { StreamableValue } from 'ai/rsc'
+import { StreamableValue } from '@ai-sdk/rsc'
 import type { UIState } from '@/app/actions'
 import { CollapsibleMessage } from './collapsible-message'
 

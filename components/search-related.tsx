@@ -8,7 +8,7 @@ import {
   useActions,
   useStreamableValue,
   useUIState
-} from 'ai/rsc'
+} from '@ai-sdk/rsc'
 import { AI } from '@/app/actions'
 import { UserMessage } from './user-message'
 import { PartialRelated } from '@/lib/schema/related'

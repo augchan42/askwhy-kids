@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { ChatPanel } from './chat-panel'
 import { ChatMessages } from './chat-messages'
-import { useUIState } from 'ai/rsc'
+import { useUIState } from '@ai-sdk/rsc'
 
 type ChatProps = {
   id?: string

@@ -59,7 +59,7 @@ git clone git@github.com:[YOUR_GITHUB_ACCOUNT]/morphic.git
 
 ```
 cd morphic
-bun install
+pnpm install
 ```
 
 ### 3. Setting up Upstash Redis
@@ -102,11 +102,11 @@ To use Upstash Redis:
 
 ### 5. Run app locally
 
-#### Using Bun
+#### Using pnpm
 
-To run the application locally using Bun, execute the following command:
+To run the application locally, use Node.js 22 or later and execute the following command:
 
-`bun dev`
+`pnpm dev`
 
 You can now visit http://localhost:3000 in your web browser.
 
@@ -169,7 +169,7 @@ This will allow you to use Morphic as your default search engine in the browser.
 - Google
   - Gemini 1.5 pro (Unstable)
 - Anthropic
-  - Claude 3.5 Sonnet
+  - Claude Haiku 5.5
 - Ollama (Unstable)
   - mistral/openhermes & Phi3/llama3 [※](https://github.com/miurla/morphic/issues/215)
 
