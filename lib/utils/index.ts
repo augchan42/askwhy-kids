@@ -1,75 +1,79 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { createOllama } from 'ollama-ai-provider'
+import { createOllama } from 'ai-sdk-ollama'
 import { createOpenAI } from '@ai-sdk/openai'
 import { google } from '@ai-sdk/google'
 import { anthropic } from '@ai-sdk/anthropic'
-import { CoreMessage } from 'ai'
+import {
+  LanguageModel,
+  ModelMessage,
+  defaultSettingsMiddleware,
+  wrapLanguageModel
+} from 'ai'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function getModel(useSubModel = false) {
-  const ollamaBaseUrl = process.env.OLLAMA_BASE_URL + '/api'
-  const ollamaModel = process.env.OLLAMA_MODEL
-  const ollamaSubModel = process.env.OLLAMA_SUB_MODEL
-  const openaiApiBase = process.env.OPENAI_API_BASE
-  const openaiApiKey = process.env.OPENAI_API_KEY
-  let openaiApiModel = process.env.OPENAI_API_MODEL || 'gpt-4o'
-  const googleApiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-  const anthropicApiKey = process.env.ANTHROPIC_API_KEY
+export type Provider = 'ollama' | 'openai' | 'google' | 'anthropic'
 
-  if (
-    !(ollamaBaseUrl && ollamaModel) &&
-    !openaiApiKey &&
-    !googleApiKey &&
-    !anthropicApiKey
-  ) {
-    throw new Error(
-      'Missing environment variables for Ollama, OpenAI, Google or Anthropic'
-    )
-  }
-  // Ollama
-  if (ollamaBaseUrl && ollamaModel) {
-    const ollama = createOllama({ baseURL: ollamaBaseUrl })
+// The provider that answers questions: the first one with its keys set
+export function getProvider(): Provider | null {
+  if (process.env.OLLAMA_BASE_URL && process.env.OLLAMA_MODEL) return 'ollama'
+  if (process.env.OPENAI_API_KEY) return 'openai'
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) return 'google'
+  if (process.env.ANTHROPIC_API_KEY) return 'anthropic'
+  return null
+}
 
-    if (useSubModel && ollamaSubModel) {
-      return ollama(ollamaSubModel)
+export function getModel(useSubModel = false): LanguageModel {
+  switch (getProvider()) {
+    case 'ollama': {
+      const ollama = createOllama({ baseURL: process.env.OLLAMA_BASE_URL })
+      const subModel = process.env.OLLAMA_SUB_MODEL
+      return ollama(
+        useSubModel && subModel ? subModel : process.env.OLLAMA_MODEL!
+      )
     }
+    case 'openai': {
+      const baseURL = process.env.OPENAI_API_BASE
+      const model = process.env.OPENAI_API_MODEL || 'gpt-6-luna'
+      const openai = createOpenAI({
+        baseURL, // optional base URL for proxies etc.
+        apiKey: process.env.OPENAI_API_KEY
+      })
+      // OpenAI-compatible proxies often support only Chat Completions
+      if (baseURL) return openai.chat(model)
 
-    return ollama(ollamaModel)
+      // GPT-6 Luna can use tools and reasoning together only through the
+      // Responses API. That API keeps responses by default, so turn it off.
+      return wrapLanguageModel({
+        model: openai.responses(model),
+        middleware: defaultSettingsMiddleware({
+          settings: { providerOptions: { openai: { store: false } } }
+        })
+      })
+    }
+    case 'google':
+      return google('gemini-1.5-pro-latest')
+    case 'anthropic':
+      return anthropic('claude-haiku-5-5')
+    default:
+      throw new Error(
+        'Missing environment variables for Ollama, OpenAI, Google or Anthropic'
+      )
   }
-
-  if (googleApiKey) {
-    return google('models/gemini-1.5-pro-latest')
-  }
-
-  if (anthropicApiKey) {
-    // return anthropic('claude-3-5-sonnet-20240620')
-    return anthropic('claude-3-haiku-20240307')
-  }
-
-  // Fallback to OpenAI instead
-
-  const openai = createOpenAI({
-    baseURL: openaiApiBase, // optional base URL for proxies etc.
-    apiKey: openaiApiKey, // optional API key, default to env property OPENAI_API_KEY
-    organization: '' // optional organization
-  })
-
-  return openai.chat(openaiApiModel)
 }
 
 /**
  * Takes an array of AIMessage and modifies each message where the role is 'tool'.
  * Changes the role to 'assistant' and converts the content to a JSON string.
- * Returns the modified messages as an array of CoreMessage.
+ * Returns the modified messages as an array of ModelMessage.
  *
  * @param aiMessages - Array of AIMessage
  * @returns modifiedMessages - Array of modified messages
  */
-export function transformToolMessages(messages: CoreMessage[]): CoreMessage[] {
+export function transformToolMessages(messages: ModelMessage[]): ModelMessage[] {
   return messages.map(message =>
     message.role === 'tool'
       ? {
@@ -79,7 +83,7 @@ export function transformToolMessages(messages: CoreMessage[]): CoreMessage[] {
         type: 'tool'
       }
       : message
-  ) as CoreMessage[]
+  ) as ModelMessage[]
 }
 
 /**

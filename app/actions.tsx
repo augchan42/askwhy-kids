@@ -5,12 +5,18 @@ import {
   createStreamableValue,
   getAIState,
   getMutableAIState
-} from 'ai/rsc'
-import { CoreMessage, generateId, ToolResultPart } from 'ai'
+} from '@ai-sdk/rsc'
+import { ModelMessage, generateId } from 'ai'
 import { Spinner } from '@/components/ui/spinner'
 import { Section } from '@/components/section'
 import { FollowupPanel } from '@/components/followup-panel'
-import { inquire, researcher, taskManager, querySuggestor } from '@/lib/agents'
+import {
+  inquire,
+  researcher,
+  taskManager,
+  querySuggestor,
+  ToolResponse
+} from '@/lib/agents'
 import { writer } from '@/lib/agents/writer'
 import { saveChat } from '@/lib/actions/chat'
 import { Chat } from '@/lib/types'
@@ -21,7 +27,7 @@ import SearchRelated from '@/components/search-related'
 import { CopilotDisplay } from '@/components/copilot-display'
 import RetrieveSection from '@/components/retrieve-section'
 import { VideoSearchSection } from '@/components/video-search-section'
-import { transformToolMessages } from '@/lib/utils'
+import { getProvider, transformToolMessages } from '@/lib/utils'
 import { AnswerSection } from '@/components/answer-section'
 import { ErrorCard } from '@/components/error-card'
 
@@ -39,7 +45,7 @@ async function submit(
 
   const aiMessages = [...(retryMessages ?? aiState.get().messages)]
   // Get the messages from the state, filter out the tool messages
-  const messages: CoreMessage[] = aiMessages
+  const messages: ModelMessage[] = aiMessages
     .filter(
       message =>
         message.role !== 'tool' &&
@@ -49,16 +55,14 @@ async function submit(
     )
     .map(message => {
       const { role, content } = message
-      return { role, content } as CoreMessage
+      return { role, content } as ModelMessage
     })
 
   // groupId is used to group the messages for collapse
   const groupId = generateId()
 
   const useSpecificAPI = process.env.USE_SPECIFIC_API_FOR_WRITER === 'true'
-  const useOllamaProvider = !!(
-    process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL
-  )
+  const useOllamaProvider = getProvider() === 'ollama'
   const maxMessages = useSpecificAPI ? 5 : useOllamaProvider ? 1 : 10
   // Limit the number of messages to the maximum
   messages.splice(0, Math.max(messages.length - maxMessages, 0))
@@ -104,7 +108,7 @@ async function submit(
     // Show the spinner
     uiStream.append(<Spinner />)
 
-    let action = { object: { next: 'proceed' } }
+    let action: { object: { next: string } } = { object: { next: 'proceed' } }
     // If the user skips the task, we proceed to the search
     if (!skip) action = (await taskManager(messages)) ?? action
 
@@ -134,15 +138,14 @@ async function submit(
 
     //  Generate the answer
     let answer = ''
-    let stopReason = ''
-    let toolOutputs: ToolResultPart[] = []
+    let toolOutputs: ToolResponse[] = []
     let errorOccurred = false
 
     const streamText = createStreamableValue<string>()
 
-    // If ANTHROPIC_API_KEY is set, update the UI with the answer
+    // If using Anthropic, update the UI with the answer
     // If not, update the UI with a div
-    if (process.env.ANTHROPIC_API_KEY) {
+    if (getProvider() === 'anthropic') {
       uiStream.update(
         <AnswerSection result={streamText.value} hasHeader={false} />
       )
@@ -152,15 +155,12 @@ async function submit(
 
     // If useSpecificAPI is enabled, only function calls will be made
     // If not using a tool, this model generates the answer
-    while (
-      useSpecificAPI
-        ? toolOutputs.length === 0 && answer.length === 0 && !errorOccurred
-        : (stopReason !== 'stop' || answer.length === 0) && !errorOccurred
-    ) {
+    // Only call the model again when it has tool results to read: Claude rejects
+    // a request whose last message is its own answer
+    do {
       // Search the web and generate the answer
       const { fullResponse, hasError, toolResponses, finishReason } =
         await researcher(uiStream, streamText, messages)
-      stopReason = finishReason || ''
       answer = fullResponse
       toolOutputs = toolResponses
       errorOccurred = hasError
@@ -174,15 +174,18 @@ async function submit(
               {
                 id: groupId,
                 role: 'tool',
-                content: JSON.stringify(output.result),
+                content: JSON.stringify(output.output),
                 name: output.toolName,
                 type: 'tool'
               }
             ]
           })
         })
+      } else if (answer.length === 0 && !hasError && !useSpecificAPI) {
+        console.error('Model returned no answer, finish reason:', finishReason)
+        errorOccurred = true
       }
-    }
+    } while (!useSpecificAPI && toolOutputs.length > 0 && !errorOccurred)
 
     // If useSpecificAPI is enabled, generate the answer using the specific model
     if (useSpecificAPI && answer.length === 0 && !errorOccurred) {
@@ -199,10 +202,7 @@ async function submit(
     }
 
     if (!errorOccurred) {
-      const useGoogleProvider = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-      const useOllamaProvider = !!(
-        process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL
-      )
+      const useGoogleProvider = getProvider() === 'google'
       let processedMessages = messages
       // If using Google provider, we need to modify the messages
       if (useGoogleProvider) {

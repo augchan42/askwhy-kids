@@ -1,5 +1,5 @@
 import { tool } from 'ai'
-import { createStreamableValue } from 'ai/rsc'
+import { createStreamableValue } from '@ai-sdk/rsc'
 import { searchSchema } from '@/lib/schema/search'
 import { ToolProps } from '.'
 import { VideoSearchSection } from '@/components/video-search-section'
@@ -7,7 +7,7 @@ import { VideoSearchSection } from '@/components/video-search-section'
 // Start Generation Here
 export const videoSearchTool = ({ uiStream, fullResponse }: ToolProps) => tool({
   description: 'Search for videos from YouTube',
-  parameters: searchSchema,
+  inputSchema: searchSchema,
   execute: async ({ query }) => {
     let hasError = false
     // Append the search section

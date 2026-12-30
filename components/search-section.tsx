@@ -6,7 +6,7 @@ import { SearchResultsImageSection } from './search-results-image'
 import { Section } from './section'
 import { ToolBadge } from './tool-badge'
 import type { SearchResults as TypeSearchResults } from '@/lib/types'
-import { StreamableValue, useStreamableValue } from 'ai/rsc'
+import { StreamableValue, useStreamableValue } from '@ai-sdk/rsc'
 
 export type SearchSectionProps = {
   result?: StreamableValue<string>

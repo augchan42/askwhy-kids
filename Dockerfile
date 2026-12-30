@@ -1,15 +1,15 @@
 
-FROM oven/bun:1.1.3-alpine
+FROM node:22-alpine
 
-RUN apk add --no-cache nodejs npm git
+RUN apk add --no-cache git && npm install -g pnpm@10.34.5
 
 WORKDIR /app
 
-COPY package.json bun.lockb ./
-RUN bun install
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-RUN bun next telemetry disable
+RUN pnpm next telemetry disable
 
-CMD ["bun", "dev", "-H", "0.0.0.0"]
+CMD ["pnpm", "dev", "-H", "0.0.0.0"]

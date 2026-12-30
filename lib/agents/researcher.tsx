@@ -1,13 +1,15 @@
-import { createStreamableUI, createStreamableValue } from 'ai/rsc'
-import { CoreMessage, ToolCallPart, ToolResultPart, streamText } from 'ai'
+import { createStreamableUI, createStreamableValue } from '@ai-sdk/rsc'
+import { ModelMessage, streamText } from 'ai'
 import { getTools } from './tools'
-import { getModel, transformToolMessages } from '../utils'
+import { getModel, getProvider, transformToolMessages } from '../utils'
 import { AnswerSection } from '@/components/answer-section'
+
+export type ToolResponse = { toolName: string; output: unknown }
 
 export async function researcher(
   uiStream: ReturnType<typeof createStreamableUI>,
   streamableText: ReturnType<typeof createStreamableValue<string>>,
-  messages: CoreMessage[]
+  messages: ModelMessage[]
 ) {
   let fullResponse = ''
   let hasError = false
@@ -15,10 +17,8 @@ export async function researcher(
 
   // Transform the messages if using Ollama provider
   let processedMessages = messages
-  const useOllamaProvider = !!(
-    process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL
-  )
-  const useAnthropicProvider = !!process.env.ANTHROPIC_API_KEY
+  const useOllamaProvider = getProvider() === 'ollama'
+  const useAnthropicProvider = getProvider() === 'anthropic'
   if (useOllamaProvider) {
     processedMessages = transformToolMessages(messages)
   }
@@ -54,30 +54,17 @@ export async function researcher(
     Current date and time: ${currentDate}    
   `;
 
-  const result = await streamText({
+  const result = streamText({
     model: getModel(useSubModel),
-    maxTokens: 2500,
-    system: kids_prompt,
+    // The model's reasoning counts toward this limit, so leave room beyond the answer
+    maxOutputTokens: 8000,
+    instructions: kids_prompt,
     messages: processedMessages,
     tools: getTools({
       uiStream,
       fullResponse
-    }),
-    onFinish: async event => {
-      finishReason = event.finishReason
-      fullResponse = event.text
-      streamableAnswer.done()
-    }
-  }).catch(err => {
-    hasError = true
-    fullResponse = 'Error: ' + err.message
-    streamableText.update(fullResponse)
+    })
   })
-
-  // If the result is not available, return an error response
-  if (!result) {
-    return { result, fullResponse, hasError, toolResponses: [] }
-  }
 
   const hasToolResult = messages.some(message => message.role === 'tool')
   if (!useAnthropicProvider || hasToolResult) {
@@ -85,45 +72,48 @@ export async function researcher(
   }
 
   // Process the response
-  const toolCalls: ToolCallPart[] = []
-  const toolResponses: ToolResultPart[] = []
-  for await (const delta of result.fullStream) {
-    switch (delta.type) {
-      case 'text-delta':
-        if (delta.textDelta) {
-          fullResponse += delta.textDelta
-          if (useAnthropicProvider && !hasToolResult) {
-            streamableText.update(fullResponse)
-          } else {
-            streamableAnswer.update(fullResponse)
+  const toolResponses: ToolResponse[] = []
+  try {
+    for await (const part of result.stream) {
+      switch (part.type) {
+        case 'text-delta':
+          if (part.text) {
+            fullResponse += part.text
+            if (useAnthropicProvider && !hasToolResult) {
+              streamableText.update(fullResponse)
+            } else {
+              streamableAnswer.update(fullResponse)
+            }
           }
-        }
-        break
-      case 'tool-call':
-        toolCalls.push(delta)
-        break
-      case 'tool-result':
-        if (!delta.result) {
+          break
+        case 'tool-result':
+          if (!part.output) {
+            hasError = true
+          }
+          toolResponses.push({ toolName: part.toolName, output: part.output })
+          break
+        case 'tool-error':
+          console.error('Tool error:', part.error)
           hasError = true
-        }
-        toolResponses.push(delta)
-        break
-      case 'error':
-        console.log('Error: ' + delta.error)
-        hasError = true
-        fullResponse += `\nError occurred while executing the tool`
-        break
+          fullResponse += `\nError occurred while executing the tool`
+          break
+        case 'error':
+          // API failures arrive here; streamText does not throw them
+          throw part.error
+      }
     }
-  }
-  messages.push({
-    role: 'assistant',
-    content: [{ type: 'text', text: fullResponse }, ...toolCalls]
-  })
 
-  if (toolResponses.length > 0) {
-    // Add tool responses to the messages
-    messages.push({ role: 'tool', content: toolResponses })
+    finishReason = await result.finishReason
+    // Includes the tool calls, tool results and the model's reasoning, which
+    // must be sent back unchanged on the next request
+    messages.push(...(await result.responseMessages))
+  } catch (err) {
+    hasError = true
+    fullResponse =
+      'Error: ' + (err instanceof Error ? err.message : String(err))
+  } finally {
+    streamableAnswer.done()
   }
 
-  return { result, fullResponse, hasError, toolResponses, finishReason }
+  return { fullResponse, hasError, toolResponses, finishReason }
 }
