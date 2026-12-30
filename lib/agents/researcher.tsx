@@ -1,7 +1,7 @@
 import { createStreamableUI, createStreamableValue } from '@ai-sdk/rsc'
 import { ModelMessage, streamText } from 'ai'
 import { getTools } from './tools'
-import { getModel, transformToolMessages } from '../utils'
+import { getModel, getProvider, transformToolMessages } from '../utils'
 import { AnswerSection } from '@/components/answer-section'
 
 export type ToolResponse = { toolName: string; output: unknown }
@@ -17,10 +17,8 @@ export async function researcher(
 
   // Transform the messages if using Ollama provider
   let processedMessages = messages
-  const useOllamaProvider = !!(
-    process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL
-  )
-  const useAnthropicProvider = !!process.env.ANTHROPIC_API_KEY
+  const useOllamaProvider = getProvider() === 'ollama'
+  const useAnthropicProvider = getProvider() === 'anthropic'
   if (useOllamaProvider) {
     processedMessages = transformToolMessages(messages)
   }
@@ -58,7 +56,7 @@ export async function researcher(
 
   const result = streamText({
     model: getModel(useSubModel),
-    // Claude's thinking counts toward this limit, so leave room beyond the answer
+    // The model's reasoning counts toward this limit, so leave room beyond the answer
     maxOutputTokens: 8000,
     instructions: kids_prompt,
     messages: processedMessages,
@@ -106,7 +104,7 @@ export async function researcher(
     }
 
     finishReason = await result.finishReason
-    // Includes the tool calls, tool results and Claude's thinking blocks, which
+    // Includes the tool calls, tool results and the model's reasoning, which
     // must be sent back unchanged on the next request
     messages.push(...(await result.responseMessages))
   } catch (err) {

@@ -27,7 +27,7 @@ import SearchRelated from '@/components/search-related'
 import { CopilotDisplay } from '@/components/copilot-display'
 import RetrieveSection from '@/components/retrieve-section'
 import { VideoSearchSection } from '@/components/video-search-section'
-import { transformToolMessages } from '@/lib/utils'
+import { getProvider, transformToolMessages } from '@/lib/utils'
 import { AnswerSection } from '@/components/answer-section'
 import { ErrorCard } from '@/components/error-card'
 
@@ -62,9 +62,7 @@ async function submit(
   const groupId = generateId()
 
   const useSpecificAPI = process.env.USE_SPECIFIC_API_FOR_WRITER === 'true'
-  const useOllamaProvider = !!(
-    process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL
-  )
+  const useOllamaProvider = getProvider() === 'ollama'
   const maxMessages = useSpecificAPI ? 5 : useOllamaProvider ? 1 : 10
   // Limit the number of messages to the maximum
   messages.splice(0, Math.max(messages.length - maxMessages, 0))
@@ -145,9 +143,9 @@ async function submit(
 
     const streamText = createStreamableValue<string>()
 
-    // If ANTHROPIC_API_KEY is set, update the UI with the answer
+    // If using Anthropic, update the UI with the answer
     // If not, update the UI with a div
-    if (process.env.ANTHROPIC_API_KEY) {
+    if (getProvider() === 'anthropic') {
       uiStream.update(
         <AnswerSection result={streamText.value} hasHeader={false} />
       )
@@ -204,10 +202,7 @@ async function submit(
     }
 
     if (!errorOccurred) {
-      const useGoogleProvider = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-      const useOllamaProvider = !!(
-        process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL
-      )
+      const useGoogleProvider = getProvider() === 'google'
       let processedMessages = messages
       // If using Google provider, we need to modify the messages
       if (useGoogleProvider) {
