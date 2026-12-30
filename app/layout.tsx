@@ -38,9 +38,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   width: 'device-width',
-  initialScale: 1,
-  minimumScale: 1,
-  maximumScale: 1
+  initialScale: 1
 }
 
 export default function RootLayout({
@@ -52,7 +50,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head />
       <GoogleTagManager />
-      <body className={cn('font-sans antialiased', fontSans.variable)}>
+      <body className={cn('pt-14 font-sans antialiased', fontSans.variable)}>
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

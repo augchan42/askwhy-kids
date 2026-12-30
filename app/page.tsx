@@ -23,28 +23,17 @@ export default function Page() {
     <>
       <GoogleAnalytics />
       <AI initialAIState={{ chatId: id, messages: [] }}>
-        <div className="w-full max-w-5xl">
+        <div className="mx-auto max-w-3xl sm:px-12 sm:pt-6">
           <Image
-            src="/images/askwhy-kid4.jpg"
-            alt="Splash Image"
+            src="/images/askwhy-kid2.jpg"
+            alt=""
             width={800}
-            height={200}
+            height={448}
             priority
-            className="rounded-lg shadow-lg object-cover w-full h-[200px] hidden md:block"
-          />
-          {/* Mobile Image */}
-          <Image
-            src="/images/askwhy-kid.jpg"
-            alt="Splash Image"
-            width={400}
-            height={300}
-            priority
-            className="rounded-lg shadow-lg object-cover w-full h-[300px] md:hidden"
+            className="h-40 w-full object-cover object-top sm:h-[280px] sm:rounded-xl"
           />
         </div>
-        <div className="w-full max-w-5xl">
-          <Chat />
-        </div>
+        <Chat />
       </AI>
     </>
     // </main>
