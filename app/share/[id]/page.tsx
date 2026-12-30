@@ -36,7 +36,7 @@ export default async function SharePage({ params }: SharePageProps) {
         isSharePage: true
       }}
     >
-      <Chat id={params.id} />
+      <Chat />
     </AI>
   )
 }

@@ -43,7 +43,7 @@ export default function Page() {
           />
         </div>
         <div className="w-full max-w-5xl">
-          <Chat id={id} />
+          <Chat />
         </div>
       </AI>
     </>
