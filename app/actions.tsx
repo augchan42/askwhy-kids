@@ -157,10 +157,11 @@ async function submit(
     // If not using a tool, this model generates the answer
     // Only call the model again when it has tool results to read: Claude rejects
     // a request whose last message is its own answer
+    const currentDate = new Date().toLocaleString()
     do {
       // Search the web and generate the answer
       const { fullResponse, hasError, toolResponses, finishReason } =
-        await researcher(uiStream, streamText, messages)
+        await researcher(uiStream, streamText, messages, currentDate)
       answer = fullResponse
       toolOutputs = toolResponses
       errorOccurred = hasError
