@@ -9,7 +9,10 @@ export type ToolResponse = { toolName: string; output: unknown }
 export async function researcher(
   uiStream: ReturnType<typeof createStreamableUI>,
   streamableText: ReturnType<typeof createStreamableValue<string>>,
-  messages: ModelMessage[]
+  messages: ModelMessage[],
+  // Passed in so that it stays the same for every request in one answer: Claude
+  // rejects its own earlier reasoning if the prompt has changed since
+  currentDate: string
 ) {
   let fullResponse = ''
   let hasError = false
@@ -27,8 +30,6 @@ export async function researcher(
 
   const streamableAnswer = createStreamableValue<string>('')
   const answerSection = <AnswerSection result={streamableAnswer.value} />
-
-  const currentDate = new Date().toLocaleString()
 
   const original_prompt = `As a professional search expert, you possess the ability to search for any information on the web.
     or any information on the web.
