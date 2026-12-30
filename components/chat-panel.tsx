@@ -77,7 +77,7 @@ export function ChatPanel({ messages, query }: ChatPanelProps) {
   const handleClear = () => {
     setIsGenerating(false)
     setMessages([])
-    setAIMessage({ messages: [], chatId: '' })
+    setAIMessage({ messages: [], chatId: generateId() })
     setInput('')
     router.push('/')
   }

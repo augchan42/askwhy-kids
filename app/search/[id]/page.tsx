@@ -37,7 +37,7 @@ export default async function SearchPage({ params }: SearchPageProps) {
         messages: chat.messages
       }}
     >
-      <Chat id={params.id} />
+      <Chat />
     </AI>
   )
 }
