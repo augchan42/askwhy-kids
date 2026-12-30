@@ -4,7 +4,6 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import type { AI, UIState } from '@/app/actions'
 import { useUIState, useActions, useAIState } from '@ai-sdk/rsc'
-import { cn } from '@/lib/utils'
 import { UserMessage } from './user-message'
 import { Button } from './ui/button'
 import { ArrowRight, Plus } from 'lucide-react'
@@ -20,7 +19,6 @@ interface ChatPanelProps {
 
 export function ChatPanel({ messages, query }: ChatPanelProps) {
   const [input, setInput] = useState('')
-  const [showEmptyScreen, setShowEmptyScreen] = useState(false)
   const [, setMessages] = useUIState<typeof AI>()
   const [aiMessage, setAIMessage] = useAIState<typeof AI>()
   const { isGenerating, setIsGenerating } = useAppState()
@@ -94,7 +92,8 @@ export function ChatPanel({ messages, query }: ChatPanelProps) {
         <Button
           type="button"
           variant={'secondary'}
-          className="rounded-full bg-secondary/80 group transition-all hover:scale-105 pointer-events-auto"
+          aria-label="New question"
+          className="h-11 rounded-full bg-secondary/80 group transition-all hover:scale-105 pointer-events-auto"
           onClick={() => handleClear()}
           disabled={isGenerating}
         >
@@ -112,12 +111,14 @@ export function ChatPanel({ messages, query }: ChatPanelProps) {
   }
 
   return (
-    <div
-      className={
-        'fixed bottom-8 left-0 right-0 top-10 mx-auto h-screen flex flex-col items-center justify-center'
-      }
-    >
-      <form onSubmit={handleSubmit} className="max-w-2xl w-full px-6">
+    <div className="w-full">
+      <h1 className="text-[28px] font-bold leading-[34px] md:text-[40px] md:leading-[48px]">
+        Ask a question
+      </h1>
+      <p className="mt-2 text-lg text-muted-foreground md:text-xl">
+        Get answers made for kids.
+      </p>
+      <form onSubmit={handleSubmit} className="mt-4 w-full md:mt-5">
         <div className="relative flex items-center w-full">
           <Textarea
             ref={inputRef}
@@ -125,13 +126,13 @@ export function ChatPanel({ messages, query }: ChatPanelProps) {
             rows={1}
             maxRows={5}
             tabIndex={0}
-            placeholder="Ask a question..."
+            placeholder="Type your question here"
+            aria-label="Your question"
             spellCheck={false}
             value={input}
-            className="resize-none w-full min-h-12 rounded-fill bg-muted border border-input pl-4 pr-10 pt-3 pb-1 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'"
+            className="resize-none w-full min-h-14 md:min-h-16 rounded-[32px] bg-background border-2 border-foreground/50 pl-5 pr-16 py-3 md:py-4 text-lg md:text-xl leading-7 ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             onChange={e => {
               setInput(e.target.value)
-              setShowEmptyScreen(e.target.value.length === 0)
             }}
             onKeyDown={e => {
               // Enter should submit the form
@@ -167,24 +168,21 @@ export function ChatPanel({ messages, query }: ChatPanelProps) {
               inputRef.current.style.borderRadius =
                 Math.max(8, newBorder) + 'px'
             }}
-            onFocus={() => setShowEmptyScreen(true)}
-            onBlur={() => setShowEmptyScreen(false)}
           />
           <Button
             type="submit"
             size={'icon'}
-            variant={'ghost'}
-            className="absolute right-2 top-1/2 transform -translate-y-1/2"
+            aria-label="Send my question"
+            className="absolute right-1.5 bottom-1.5 h-11 w-11 rounded-full bg-[#2563EB] text-white hover:bg-[#1D4ED8] disabled:opacity-100 md:bottom-2.5 md:right-2.5"
             disabled={input.length === 0}
           >
-            <ArrowRight size={20} />
+            <ArrowRight size={24} />
           </Button>
         </div>
         <EmptyScreen
           submitMessage={message => {
             setInput(message)
           }}
-          className={cn(showEmptyScreen ? 'visible' : 'invisible')}
         />
       </form>
     </div>

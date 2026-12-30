@@ -41,8 +41,9 @@ export function History({ location, children }: HistoryProps) {
         <Button
           variant="ghost"
           size="icon"
-          className={cn({
-            'rounded-full text-foreground/30': location === 'sidebar'
+          aria-label="Past questions"
+          className={cn('h-11 w-11', {
+            'rounded-full text-muted-foreground': location === 'sidebar'
           })}
           disabled={isGenerating}
         >

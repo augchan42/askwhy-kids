@@ -1,41 +1,29 @@
 import React from 'react'
 import Link from 'next/link'
 import { FaTwitter } from 'react-icons/fa'
-import { SiDiscord, SiGithub } from 'react-icons/si'
 import { Button } from './ui/button'
 
 const Footer: React.FC = () => {
   return (
-    <footer className="w-fit p-1 md:p-2 fixed bottom-0 right-0">
-      <div className="flex justify-end">
-        {/* <Button
-          variant={'ghost'}
-          size={'icon'}
-          className="text-muted-foreground/50"
+    <footer className="mx-auto max-w-2xl px-4 pt-8 pb-24 text-center text-base text-muted-foreground">
+      <p>
+        For grown-ups: AI writes these answers, and it can make mistakes. Please
+        check important facts together.
+      </p>
+      <Button
+        variant={'ghost'}
+        size={'icon'}
+        className="mt-2 h-11 w-11"
+        asChild
+      >
+        <Link
+          href="https://twitter.com/digitalrainhq"
+          target="_blank"
+          aria-label="Digital Rain on Twitter"
         >
-          <Link href="https://discord.gg/zRxaseCuGq" target="_blank">
-            <SiDiscord size={18} />
-          </Link>
-        </Button> */}
-        <Button
-          variant={'ghost'}
-          size={'icon'}
-          className="text-muted-foreground/50"
-        >
-          <Link href="https://twitter.com/digitalrainhq" target="_blank">
-            <FaTwitter size={18} />
-          </Link>
-        </Button>
-        {/* <Button
-          variant={'ghost'}
-          size={'icon'}
-          className="text-muted-foreground/50"
-        >
-          <Link href="https://git.new/morphic" target="_blank">
-            <SiGithub size={18} />
-          </Link>
-        </Button> */}
-      </div>
+          <FaTwitter size={18} />
+        </Link>
+      </Button>
     </footer>
   )
 }
