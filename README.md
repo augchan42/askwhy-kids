@@ -20,8 +20,7 @@ An AI-powered search engine with a generative UI.
 
 - Search and answer using GenerativeUI
 - Understand user's questions
-- Search history functionality
-- Share search results ([Optional](https://github.com/miurla/morphic/blob/main/.env.local.example))
+- In-tab conversations (saved chat history and share links are disabled)
 - Video search support ([Optional](https://github.com/miurla/morphic/blob/main/.env.local.example))
 - Get answers from specified URLs
 - Use as a search engine [※](#-search-engine)
@@ -31,7 +30,6 @@ An AI-powered search engine with a generative UI.
   - Ollama Provider ([Unstable](https://github.com/miurla/morphic/issues/215))
 - Specify the model to generate answers
   - Groq API support [※](https://github.com/miurla/morphic/pull/58)
-- Local Redis support
 
 ## 🧱 Stack
 
@@ -40,7 +38,6 @@ An AI-powered search engine with a generative UI.
 - Generative Model: [OpenAI](https://openai.com/)
 - Search API: [Tavily AI](https://tavily.com/) / [Serper](https://serper.dev)
 - Reader API: [Jina AI](https://jina.ai/)
-- Database (Serverless/Local): [Upstash](https://upstash.com/) / [Redis](https://redis.io/)
 - Component library: [shadcn/ui](https://ui.shadcn.com/)
 - Headless component primitives: [Radix UI](https://www.radix-ui.com/)
 - Styling: [Tailwind CSS](https://tailwindcss.com/)
@@ -62,11 +59,13 @@ cd morphic
 pnpm install
 ```
 
-### 3. Setting up Upstash Redis
+### 3. Chat privacy
 
-Follow the guide below to set up Upstash Redis. Create a database and obtain `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Refer to the [Upstash guide](https://upstash.com/blog/rag-chatbot-upstash#setting-up-upstash-redis) for instructions on how to proceed.
-
-If you intend to use a local Redis, you can skip this step.
+Saved chat history, persistent chat URLs, and sharing are disabled until
+server-side visitor identity and record ownership are implemented. Refreshing
+or closing the tab loses the conversation. The application does not connect
+to Redis for chat history and does not delete any previously saved records.
+Redis credentials are not required for chat.
 
 ### 4. Fill out secrets
 
@@ -82,22 +81,6 @@ OPENAI_API_KEY=
 
 # Tavily API Key retrieved here: https://app.tavily.com/home
 TAVILY_API_KEY=
-
-# Upstash Redis URL and Token retrieved here: https://console.upstash.com/redis
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
-
-## Redis Configuration
-
-This application supports both Upstash Redis and local Redis. To use local Redis:
-
-1. Set `USE_LOCAL_REDIS=true` in your `.env.local` file.
-2. Optionally, set `LOCAL_REDIS_URL` if your local Redis is not running on the default `localhost:6379` or `redis://redis:6379` if you're using docker compose.
-
-To use Upstash Redis:
-
-1. Set `USE_LOCAL_REDIS=false` or leave it unset in your `.env.local` file.
-2. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` with your Upstash credentials.
 ```
 
 ### 5. Run app locally
