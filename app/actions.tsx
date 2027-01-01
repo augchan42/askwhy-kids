@@ -18,7 +18,6 @@ import {
   ToolResponse
 } from '@/lib/agents'
 import { writer } from '@/lib/agents/writer'
-import { saveChat } from '@/lib/actions/chat'
 import { Chat } from '@/lib/types'
 import { AIMessage } from '@/lib/types'
 import { UserMessage } from '@/components/user-message'
@@ -315,49 +314,10 @@ export const AI = createAI<AIState, UIState>({
     } else {
       return
     }
-  },
-  onSetAIState: async ({ state, done }) => {
-    'use server'
-
-    // Check if there is any message of type 'answer' in the state messages
-    if (!state.messages.some(e => e.type === 'answer')) {
-      return
-    }
-
-    const { chatId, messages } = state
-    const createdAt = new Date()
-    const userId = 'anonymous'
-    const path = `/search/${chatId}`
-    const title =
-      messages.length > 0
-        ? JSON.parse(messages[0].content)?.input?.substring(0, 100) ||
-          'Untitled'
-        : 'Untitled'
-    // Add an 'end' message at the end to determine if the history needs to be reloaded
-    const updatedMessages: AIMessage[] = [
-      ...messages,
-      {
-        id: generateId(),
-        role: 'assistant',
-        content: `end`,
-        type: 'end'
-      }
-    ]
-
-    const chat: Chat = {
-      id: chatId,
-      createdAt,
-      userId,
-      path,
-      title,
-      messages: updatedMessages
-    }
-    await saveChat(chat)
   }
 })
 
 export const getUIStateFromAIState = (aiState: Chat) => {
-  const chatId = aiState.chatId
   const isSharePage = aiState.isSharePage
 
     // Ensure messages is an array of plain objects
@@ -366,7 +326,7 @@ export const getUIStateFromAIState = (aiState: Chat) => {
     : [];
 
   return messages
-    .map((message, index) => {
+    .map(message => {
       const { role, content, id, type, name } = message
 
       if (
@@ -386,13 +346,7 @@ export const getUIStateFromAIState = (aiState: Chat) => {
               const value = type === 'input' ? json.input : json.related_query
               return {
                 id,
-                component: (
-                  <UserMessage
-                    message={value}
-                    chatId={chatId}
-                    showShare={index === 0 && !isSharePage}
-                  />
-                )
+                component: <UserMessage message={value} />
               }
             case 'inquiry':
               return {

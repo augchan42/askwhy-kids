@@ -10,6 +10,10 @@ const Footer: React.FC = () => {
         For grown-ups: AI writes these answers, and it can make mistakes. Please
         check important facts together.
       </p>
+      <p className="mt-2">
+        Saved history and share links are disabled. Keep this tab open to
+        continue your question.
+      </p>
       <Button
         variant={'ghost'}
         size={'icon'}
